@@ -38,27 +38,32 @@ Building for Emscripten / the browser
 
 The VT port also builds under Emscripten and renders into an xterm.js
 terminal,  or any other terminal emulator driven through a PTY-style
-JavaScript bridge such as xterm-pty.  Build the library with the wide
-character API and a 32-bit chtype:
+JavaScript bridge such as xterm-pty.  Build the library with forced UTF-8
+output (which implies wide-character support) and a 32-bit chtype:
 
 ```sh
 mkdir build && cd build
-emcc -O2 -std=gnu99 -D_GNU_SOURCE -DPDC_WIDE -DCHTYPE_32 \
+emcc -O2 -std=gnu99 -D_GNU_SOURCE -DPDC_FORCE_UTF8 -DCHTYPE_32 \
      -I.. -c ../pdcurses/*.c ../vt/*.c
 emar rcs libpdcurses.a *.o
 ```
 
 The 32-bit chtype matters for programs that keep color pairs in an `int`
 (Angband's attribute tables,  for example);  the default 64-bit chtype does
-not fit there.  With `PDC_WIDE`,  wide strings are written as UTF-8,  which
-is what the browser expects.
+not fit there.  With `PDC_FORCE_UTF8`,  PDCurses encodes wide strings as
+UTF-8 itself instead of going through the C library's locale,  which is what
+the browser expects and does not depend on `setlocale()` having been called.
 
 Link applications with Asyncify enabled,  because `PDC_napms()` hands its
 wait to the browser event loop instead of blocking it:
 
 ```sh
-emcc app.c libpdcurses.a -sASYNCIFY=1 -o app.js
+emcc -DPDC_FORCE_UTF8 -DCHTYPE_32 app.c libpdcurses.a -sASYNCIFY=1 -o app.js
 ```
+
+The application must be compiled with the same capability defines as the
+library:  PDCurses versions some symbol names by them,  so mixing them leads
+to link errors rather than silent breakage.
 
 At run time,  the terminal size is read from the PTY with `TIOCGWINSZ`,  so
 the program sees the size the xterm.js terminal had at startup.  Setting
