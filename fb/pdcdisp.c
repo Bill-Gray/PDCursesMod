@@ -50,6 +50,7 @@ void PDC_draw_rectangle( const int xpix, const int ypix,
     int x, y;
     const long video_offset = xpix + ypix * line_len;
 
+#ifdef BITS_PER_PIXEL_32_SUPPORTED
     if( PDC_fb.bits_per_pixel == 32)
     {
         uint32_t *tptr = (uint32_t *)PDC_fb.framebuf + video_offset;
@@ -58,6 +59,8 @@ void PDC_draw_rectangle( const int xpix, const int ypix,
             for( x = xsize; x; x--)
                 *tptr++ = color;
     }
+#endif
+#ifdef BITS_PER_PIXEL_8_SUPPORTED
     if( PDC_fb.bits_per_pixel == 8)
     {
         uint8_t *tptr = (uint8_t *)PDC_fb.framebuf + video_offset;
@@ -66,6 +69,7 @@ void PDC_draw_rectangle( const int xpix, const int ypix,
             for( x = xsize; x; x--)
                 *tptr++ = color;
     }
+#endif
 }
 
 static void _add_combining_character_glyph( uint8_t *glyph, const int code_point)
@@ -251,18 +255,22 @@ static void _draw_pixel( int xpix, int ypix, const int black)
             break;
     }
     video_offset = xpix + ypix * line_len;
+#ifdef BITS_PER_PIXEL_32_SUPPORTED
     if( PDC_fb.bits_per_pixel == 32)
     {
         uint32_t *tptr = (uint32_t *)PDC_fb.framebuf + video_offset;
 
         *tptr = (black ? 0 : 0xffffff);
     }
+#endif
+#ifdef BITS_PER_PIXEL_8_SUPPORTED
     if( PDC_fb.bits_per_pixel == 8)
     {
         uint8_t *tptr = (uint8_t *)PDC_fb.framebuf + video_offset;
 
         *tptr = (black ? 0x0 : 0x7);
     }
+#endif
 }
 
 static bool _mouse_cursor_shown = TRUE;
@@ -495,6 +503,7 @@ void PDC_transform_line(int lineno, int x, int len, const chtype *srcp)
         }
         while( run_len < len && !((*srcp ^ srcp[run_len]) & A_ATTRIBUTES))
             run_len++;
+#ifdef BITS_PER_PIXEL_32_SUPPORTED
         if( PDC_fb.bits_per_pixel == 32)
         {
             uint32_t *tptr = (uint32_t *)PDC_fb.framebuf + video_offset;
@@ -521,6 +530,8 @@ void PDC_transform_line(int lineno, int x, int len, const chtype *srcp)
                 tptr += next_glyph;
             }
         }
+#endif       /* #ifdef BITS_PER_PIXEL_32_SUPPORTED */
+#ifdef BITS_PER_PIXEL_8_SUPPORTED
         if( PDC_fb.bits_per_pixel == 8)
         {
             int i, integer_fg_idx, integer_bg_idx;
@@ -580,6 +591,7 @@ void PDC_transform_line(int lineno, int x, int len, const chtype *srcp)
                 x++;
             }
         }
+#endif       /* #ifdef BITS_PER_PIXEL_8_SUPPORTED */
     }
 #ifdef HAVE_MOUSE
     if( _mouse_cursor_shown)

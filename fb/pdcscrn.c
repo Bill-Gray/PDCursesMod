@@ -465,6 +465,7 @@ int PDC_scr_open(void)
     }
 
     SP->_preserve = (getenv("PDC_PRESERVE_SCREEN") != NULL);
+#ifdef BITS_PER_PIXEL_8_SUPPORTED
     if( PDC_fb.bits_per_pixel == 8)        /* 256 color palette */
         for( i = 0; i < 256; i++)
         {
@@ -473,6 +474,18 @@ int PDC_scr_open(void)
            PDC_color_content( i, &r, &g, &b);
            PDC_init_color( i, r, g, b);
         }
+#else
+    assert( PDC_fb.bits_per_pixel != 8);
+#endif
+#ifndef BITS_PER_PIXEL_32_SUPPORTED
+    assert( PDC_fb.bits_per_pixel != 32);
+#endif
+#ifndef BITS_PER_PIXEL_16_SUPPORTED
+    assert( PDC_fb.bits_per_pixel != 16);
+               /* Please notify me if you hit this.  16-bit display is */
+               /* unsupported,  because I've never encountered one.  It */
+               /* should be easy to add,  however.       */
+#endif
     if( orientation)
         for( i = (atoi( orientation) & 3); i; i--)
             PDC_rotate_font( );
@@ -518,7 +531,7 @@ int PDC_init_color( int color, int red, int green, int blue)
 
     if( !PDC_set_palette_entry( color, new_rgb))
         curscr->_clear = TRUE;
-#ifndef USE_DRM
+#ifdef BITS_PER_PIXEL_8_SUPPORTED
     if( PDC_fb.bits_per_pixel == 8)        /* 256 color palette */
     {
         struct fb_cmap pal;
