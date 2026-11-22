@@ -457,6 +457,8 @@ for anybody).      */
 
 #define DUMMY_CHAR_NEXT_TO_FULLWIDTH  MAX_UNICODE
 #define COMBINED_CHAR_START          (MAX_UNICODE + 1)
+#define set_chartext( A, C)    A = ((A) & ~A_CHARTEXT) | C
+#define is_dummy_character( A)  (((A) & A_CHARTEXT) == DUMMY_CHAR_NEXT_TO_FULLWIDTH)
 
                                 /* "non-standard" 64-bit chtypes     */
 static int n_combos = 0, n_combos_allocated = 0;
@@ -533,10 +535,23 @@ int waddch( WINDOW *win, const chtype ch)
 #ifdef USING_COMBINING_CHARACTER_SCHEME
     text_width = PDC_wcwidth( (int)text);
 
+    if( is_dummy_character(win->_y[y][x]))
+    {          /* current cell is second half of a fullwidth;  clear first half */
+        assert( x);
+        set_chartext( win->_y[y][x - 1], ' ');
+        PDC_mark_cell_as_changed( win, y, x - 1);
+    }
+    if( x < win->_maxx - 1 && is_dummy_character(win->_y[y][x + 1]))
+    {          /* current cell is first half of a fullwidth;  clear second half */
+        set_chartext( win->_y[y][x + 1], ' ');
+        PDC_mark_cell_as_changed( win, y, x + 1);
+
+    }
     if( x || y)
     {
         const bool is_combining = (text && !text_width);
         const bool is_low_surrogate = PDC_IS_LOW_SURROGATE( text);
+
 
         if( is_combining || is_low_surrogate)
         {
@@ -687,7 +702,10 @@ int waddch( WINDOW *win, const chtype ch)
          /* If the character was fullwidth (should occupy two cells),  we */
          /* add a "dummy" character next to it : */
     if( text_width == 2 && x)
+    {
+        set_chartext( win->_y[y][x], ' ');
         waddch( win, DUMMY_CHAR_NEXT_TO_FULLWIDTH);
+    }
 #endif
 
     if (win->_immed)
