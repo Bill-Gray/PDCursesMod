@@ -385,7 +385,7 @@ int PDC_dimmed_index( const int idx)
     int i;
     PACKED_RGB c;
 
-    assert( idx >= -1 && idx < 255);
+    assert( idx >= -1 && idx < 256);
     if( -1 == idx)      /* resetting remap table */
     {
         free( to);
