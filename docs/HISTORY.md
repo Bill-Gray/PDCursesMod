@@ -1,11 +1,23 @@
 Generally speaking,  this history mentions only the more significant
 changes.  See the git log for full details.
 
-Current PDCursesMod - 2026 April 07
-===================================
+Current PDCursesMod - 2026 November 21
+======================================
+
+Major new features
+------------------
+
+- Added an SDL3 port,  courtesy of Joachim de Groot.  46d0e7a388
+
+- Added a Mac classic/carbon port,  courtesy of RandoOnSteam.  7b0b610f50
 
 Minor new features
 ------------------
+
+- Blinking is now handled in a similar manner on all platforms : the
+  text alternates between being visible and being the same color as
+  the background.  Previously,  on many platforms,  blinking swapped
+  foreground and background.  f314e54f33
 
 - Added 'vt0.c' example code for a PDCurses/PDCursesMod-based terminal
   emulator.  2df44e183f,  several subsequent commits.
@@ -33,6 +45,9 @@ Bug fixes
 - On Microsoft Windows,  the VT port should emit alternative character
   set glyphs using code page 437 characters for 8-bit character builds
   and Unicode characters for wide builds.  615a32c652
+
+- Framebuffer/DRM port on 8-bit displays now shows default-color text
+  and dimmed text correctly.  0b262da44c  baff34bd7a
 
 PDCursesMod 4.5.4 - 2026 January 07
 ===================================
