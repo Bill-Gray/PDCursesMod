@@ -48,11 +48,15 @@ emcc -O2 -std=gnu99 -D_GNU_SOURCE -DPDC_FORCE_UTF8 -DCHTYPE_32 \
 emar rcs libpdcurses.a *.o
 ```
 
-The 32-bit chtype matters for programs that keep color pairs in an `int`
-(Angband's attribute tables,  for example);  the default 64-bit chtype does
-not fit there.  With `PDC_FORCE_UTF8`,  PDCurses encodes wide strings as
-UTF-8 itself instead of going through the C library's locale,  which is what
-the browser expects and does not depend on `setlocale()` having been called.
+The 32-bit chtype matters for programs that store encoded `COLOR_PAIR()`
+attributes in an `int` (Angband's attribute tables,  for example);  with the
+default 64-bit chtype the color-pair bits sit above bit 31 and are truncated.
+`CHTYPE_32` gives the ncurses-compatible layout of 16 character bits,
+8 attribute bits and 8 color-pair bits.  Programs that keep attributes in
+`chtype`/`attr_t` can use the 64-bit default.  With `PDC_FORCE_UTF8`,
+PDCurses encodes wide strings as UTF-8 itself instead of going through the
+C library's locale,  which is what the browser expects and does not depend on
+`setlocale()` having been called.
 
 Link applications with Asyncify enabled,  because `PDC_napms()` hands its
 wait to the browser event loop instead of blocking it:
