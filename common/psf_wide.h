@@ -1,17 +1,19 @@
 /* PSF2 font for wide and narrow builds.  Glyphs extracted from Unifont
 with 'sub_437',  then converted to the following array using 'hex2psf2'.
-This font contains 271 glyphs. The first 256 are from CP437;  the last
-fifteen add glyphs for "thick box characters" and scan line 1, 3, 7, and
-9 glyphs,  so that we have all ACS and WACS glyphs.
+This font contains 273 glyphs. The first 256 are from CP437;  the last
+seventeen add glyphs for eleven "thick box characters",  scan line 1,
+3, 7, and 9 glyphs,  and 'not equals' and 'bullet',  so that we have
+all ACS and WACS glyphs.
 
    In non-wide builds,  the Unicode table and additional glyphs are
-omitted. */
+omitted.  (Though we _could_ use all but the "thick box" characters
+in narrow builds,  and may eventually do so.) */
 
 int PDC_font_height = 16;
 int PDC_font_width = 8;
 
-#define UNICODE_INFO_OFFSET   4368
-#define UNICODE_INFO_SIZE      824
+#define UNICODE_INFO_OFFSET   4400
+#define UNICODE_INFO_SIZE      832
 
 #ifdef PDC_WIDE
 static const unsigned char font_bytes[5232] =
