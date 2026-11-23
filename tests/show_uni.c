@@ -92,7 +92,6 @@ int main( const int argc, const char **argv)
     start = val & 0xff;
     setlocale( LC_ALL, "C.UTF-8");
     screen_pointer = newterm(NULL, stdout, stdin);
-    initscr();
     noecho();
     cbreak();
     keypad( stdscr, 1);
