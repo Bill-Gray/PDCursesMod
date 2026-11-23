@@ -49,7 +49,7 @@ emar rcs libpdcurses.a *.o
 ```
 
 The 32-bit chtype matters for programs that store encoded `COLOR_PAIR()`
-attributes in an `int` (Angband's attribute tables,  for example);  with the
+attributes in an `int` ([Angband](https://rephial.org/)'s attribute tables,  for example);  with the
 default 64-bit chtype the color-pair bits sit above bit 31 and are truncated.
 `CHTYPE_32` gives the ncurses-compatible layout of 16 character bits,
 8 attribute bits and 8 color-pair bits.  Programs that keep attributes in
