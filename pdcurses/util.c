@@ -498,14 +498,15 @@ size_t PDC_wcstombs(char *dest, const wchar_t *src, size_t n)
     }
     if( !count)                 /* invalid UTF-8 sequence encountered */
         i = (size_t)-1;
-# else
-    size_t i = wcstombs(dest, src, n);
-# endif
-    assert( -1 != (int)i && i < n);
-    if( (int)i < 0 || i >= n)        /* invalid sequence or insufficient space */
-        *dest = '\0';
     else
         dest[i] = '\0';
+# else
+    const size_t i = wcstombs(dest, src, n);
+
+    if( i != (size_t)-1)
+        dest[i] = '\0';
+# endif
+    assert( i != (size_t)-1);
     return i;
 }
 #endif
