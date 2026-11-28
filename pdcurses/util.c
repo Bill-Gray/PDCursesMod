@@ -570,28 +570,42 @@ size_t PDC_mbstowcs(wchar_t *dest, const char *src, size_t n)
 size_t PDC_wcstombs(char *dest, const wchar_t *src, size_t n)
 {
 # ifdef PDC_FORCE_UTF8
-    size_t i = 0, count = 1;
+    size_t i = 0;
 
     assert( src);
     assert( dest);
-    if (!src || !dest)
+    if( !src || !dest || n == 0)
         return 0;
 
-    while( count && i + 4 < n && *src)
-       i += (count = PDC_wc_to_utf8( dest + i, *src++));
-    while( count && i < n && *src)
+    while( *src && i + 1 < n)   /* leave room for the terminator */
     {
-       char tbuff[4];
+        int32_t code = (int32_t)*src++;
+        int count;
 
-       count = (size_t)PDC_wc_to_utf8( tbuff, *src++);
-       if( count > n - i)
-           count = n - i;
-       memcpy( dest + i, tbuff, count);
-       i += count;
+#ifdef WCHAR_T_IS_16_BITS
+        if( PDC_IS_HIGH_SURROGATE( code) && PDC_IS_LOW_SURROGATE( *src))
+        {
+            code = 0x10000 + ((code - 0xd800) << 10) + ((int32_t)*src - 0xdc00);
+            src++;
+        }
+        if( PDC_IS_SURROGATE( code))
+        {
+            i = (size_t)-1;     /* unpaired surrogate */
+            break;
+        }
+#endif
+        count = PDC_wc_to_utf8( NULL, code);
+        if( count < 1)
+        {
+            i = (size_t)-1;
+            break;
+        }
+        if( i + (size_t)count + 1 > n)
+            break;              /* no room for a whole sequence + terminator */
+        PDC_wc_to_utf8( dest + i, code);
+        i += (size_t)count;
     }
-    if( !count)                 /* invalid UTF-8 sequence encountered */
-        i = (size_t)-1;
-    else
+    if( i < n)
         dest[i] = '\0';
 # else
     const size_t i = wcstombs(dest, src, n);
