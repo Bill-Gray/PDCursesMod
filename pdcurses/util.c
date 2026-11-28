@@ -223,6 +223,31 @@ static int _wchar_to_int32_array( int32_t *obuff, const int obuffsize, const wch
     return( i);
 }
 
+/* Encode one Unicode scalar into one or two wchar_t units.  Returns the
+   number of units written, or -1 if there is not enough room. */
+
+static int _codepoint_to_wchar( wchar_t *obuff, const int obuffsize, const int32_t code)
+{
+#ifdef WCHAR_T_IS_16_BITS
+    if( code >= 0x10000)
+    {
+        const int32_t u = code - 0x10000;
+
+        if( obuffsize < 2)
+            return( -1);
+        obuff[0] = (wchar_t)( 0xd800 + (u >> 10));
+        obuff[1] = (wchar_t)( 0xdc00 + (u & 0x3ff));
+        return( 2);
+    }
+#else
+    INTENTIONALLY_UNUSED_PARAMETER( obuffsize);
+#endif
+    if( obuffsize < 1)
+        return( -1);
+    obuff[0] = (wchar_t)code;
+    return( 1);
+}
+
 /* Inverse of the above function : given a null-terminated array of Unicode
 points,  encode them as a null-terminated array of wchar_t values.  On
 strange systems where wchar_t does not handle all of Unicode (is 16 bits),
@@ -247,17 +272,12 @@ static int _int32_to_wchar_array( wchar_t *obuff, const int obuffsize, const int
     }
     while( i < obuffsize && *wint)
     {
-#ifdef WCHAR_T_IS_16_BITS
-        if( *wint >= 0x10000)    /* make surrogate pair */
-        {
-            obuff[i++] = (wchar_t)( 0xd800 + ((*wint - 0x10000) >> 10));
-            if( i < obuffsize)
-                obuff[i++] = (wchar_t)( 0xdc00 + (*wint & 0x3ff));
-            wint++;
-        }
-        else
-#endif
-            obuff[i++] = (wchar_t)*wint++;
+        const int n_units = _codepoint_to_wchar( obuff + i, obuffsize - i, *wint);
+
+        if( n_units < 0)
+            return( -1);
+        i += n_units;
+        wint++;
     }
     if( i < obuffsize)
         obuff[i++] = '\0';
@@ -512,27 +532,39 @@ size_t PDC_mbstowcs(wchar_t *dest, const char *src, size_t n)
 
     assert( src);
     assert( dest);
-    if (!src || !dest)
+    if (!src || !dest || n == 0)
         return 0;
 
     len = strlen(src);
 
-    while (*src && i < n)
+    while( *src && i + 1 < n)      /* leave room for the terminator */
     {
-        int retval = PDC_mbtowc(dest + i, src, len);
+        int32_t code;
+        int retval = PDC_utf8_to_codepoint( &code, src, len);
+        int n_units;
 
-        if (retval < 1)
-            return (size_t)-1;
-
+        if( retval < 1)
+        {
+            i = (size_t)-1;
+            break;
+        }
+        n_units = _codepoint_to_wchar( dest + i, (int)(n - i - 1), code);
+        if( n_units < 0)           /* no room for the whole scalar */
+            break;
         src += retval;
         len -= retval;
-        i++;
+        i += (size_t)n_units;
     }
+    if( i < n)
+        dest[i] = 0;
+    return i;
 # else
     size_t i = mbstowcs(dest, src, n);
-# endif
-    dest[i] = 0;
+
+    if( i < n)
+        dest[i] = 0;
     return i;
+# endif
 }
 
 size_t PDC_wcstombs(char *dest, const wchar_t *src, size_t n)
