@@ -385,6 +385,67 @@ wchar_t *wunctrl(cchar_t *wc)
 
 #define IS_CONTINUATION_BYTE( c) (((c) & 0xc0) == 0x80)
 
+#ifdef PDC_FORCE_UTF8
+/* Decode one well-formed UTF-8 sequence into a Unicode scalar value.  Unlike
+   PDC_mbtowc(), this returns a full 21-bit code point;  on Windows, wchar_t is
+   only 16 bits and cannot hold the SMP.  Returns bytes consumed (1-4), 0 at
+   end of string, or -1 for malformed/overlong/surrogate/out-of-range/truncated
+   input.  'n' bounds the bytes that may be read from 's'. */
+
+int PDC_utf8_to_codepoint( int32_t *code, const char *s, size_t n)
+{
+    const unsigned char *p = (const unsigned char *)s;
+    uint32_t key;
+    int len;
+
+    assert( code);
+    assert( s);
+    if( !code || !s || n < 1)
+        return( -1);
+    if( !*p)
+        return( 0);
+
+    key = p[0];
+    if( key < 0x80)
+        len = 1;
+    else if( key >= 0xc2 && key <= 0xdf)
+    {
+        if( n < 2 || !IS_CONTINUATION_BYTE( p[1]))
+            return( -1);
+        key = ((key & 0x1f) << 6) | (p[1] & 0x3f);
+        len = 2;
+    }
+    else if( key >= 0xe0 && key <= 0xef)
+    {
+        if( n < 3 || !IS_CONTINUATION_BYTE( p[1]) ||
+            !IS_CONTINUATION_BYTE( p[2]))
+            return( -1);
+        if( (key == 0xe0 && p[1] < 0xa0) ||     /* overlong */
+            (key == 0xed && p[1] >= 0xa0))      /* UTF-16 surrogate */
+            return( -1);
+        key = ((key & 0x0f) << 12) | ((p[1] & 0x3f) << 6) | (p[2] & 0x3f);
+        len = 3;
+    }
+    else if( key >= 0xf0 && key <= 0xf4)
+    {
+        if( n < 4 || !IS_CONTINUATION_BYTE( p[1]) ||
+            !IS_CONTINUATION_BYTE( p[2]) || !IS_CONTINUATION_BYTE( p[3]))
+            return( -1);
+        if( (key == 0xf0 && p[1] < 0x90) ||     /* overlong */
+            (key == 0xf4 && p[1] > 0x8f))       /* beyond U+10FFFF */
+            return( -1);
+        key = ((key & 0x07) << 18) | ((p[1] & 0x3f) << 12) |
+              ((p[2] & 0x3f) << 6) | (p[3] & 0x3f);
+        len = 4;
+    }
+    else
+        return( -1);
+
+    *code = (int32_t)key;
+    return( len);
+}
+#endif
+
 int PDC_mbtowc(wchar_t *pwc, const char *s, size_t n)
 {
 # ifdef PDC_FORCE_UTF8

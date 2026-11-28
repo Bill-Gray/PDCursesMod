@@ -79,8 +79,13 @@ int waddnstr(WINDOW *win, const char *str, int n)
     while( (i < n || n < 0) && str[i])
     {
 #ifdef PDC_WIDE
+#ifdef PDC_FORCE_UTF8
+        int32_t wch;
+        int retval = PDC_utf8_to_codepoint( &wch, str + i, n >= 0 ? n - i : 4);
+#else
         wchar_t wch;
         int retval = PDC_mbtowc(&wch, str + i, n >= 0 ? n - i : 6);
+#endif
 
         if (retval <= 0)
             return OK;
