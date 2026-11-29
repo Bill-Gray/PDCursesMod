@@ -123,6 +123,9 @@ int     PDC_wscrl(WINDOW *win, const int top, const int bottom, int n);
 int     PDC_mbtowc(wchar_t *, const char *, size_t);
 size_t  PDC_mbstowcs(wchar_t *, const char *, size_t);
 size_t  PDC_wcstombs(char *, const wchar_t *, size_t);
+#ifdef PDC_FORCE_UTF8
+int     PDC_utf8_to_codepoint(int32_t *, const char *, size_t);
+#endif
 PDCEX int PDC_wcwidth( const int32_t ucs);
 #ifdef USING_COMBINING_CHARACTER_SCHEME
 int PDC_expand_combined_characters( const cchar_t c, cchar_t *added);

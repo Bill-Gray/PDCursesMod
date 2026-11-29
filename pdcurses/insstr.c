@@ -74,7 +74,7 @@ insstr
 int winsnstr(WINDOW *win, const char *str, int n)
 {
 #ifdef PDC_WIDE
-    wchar_t wstr[MAX_WSTR], *p = wstr;
+    chtype wstr[MAX_WSTR], *p = wstr;
     int i = 0;
 #endif
     int len;
@@ -94,11 +94,21 @@ int winsnstr(WINDOW *win, const char *str, int n)
 #ifdef PDC_WIDE
     while( p < wstr + MAX_WSTR && str[i])
     {
-        int retval = PDC_mbtowc(p, str + i, n - i);
+#ifdef PDC_FORCE_UTF8
+        int32_t code;
+        int retval = PDC_utf8_to_codepoint( &code, str + i, n - i);
+
+        if( retval <= 0)
+            break;
+        *p++ = (chtype)code;
+#else
+        wchar_t wch;
+        int retval = PDC_mbtowc( &wch, str + i, n - i);
 
         if (retval <= 0)
             break;
-        p++;
+        *p++ = (chtype)wch;
+#endif
         i += retval;
     }
     if( p == wstr + MAX_WSTR)        /* not enough room in wstr;  break */
